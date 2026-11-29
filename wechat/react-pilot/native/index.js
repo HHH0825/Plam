@@ -2,11 +2,11 @@ const { createStorageLocationsPage } = require('./controller')
 const { wrap } = require('../../utils/member')
 const { initialModel } = require('./react-build/contracts/storage-locations')
 const { dispatchIntent } = require('./dispatch-intent')
-const { projectModel } = require('./project-view-model')
+const { projectModel, modelPatch } = require('./project-view-model')
 let epoch = 0
 
 function context(page) {
-  const d = page.data
+  const d = page.state()
   return JSON.stringify([page._scope, d.mode, d.locationId, d.naming, d.renameId, d.picking, d.selecting, d.targetOpen])
 }
 
@@ -23,7 +23,12 @@ function publish(page) {
   Promise.resolve().then(() => {
     if (page._pendingView !== ticket) return
     page._pendingView = null
-    if (page._visible) page.setData({ 'storageReactProps.model': projectModel(page.data, page._viewEpoch) })
+    if (!page._visible) return
+    const model = projectModel(page.state(), page._viewEpoch)
+    const patch = modelPatch(page._publishedStorageModel, model)
+    if (page.data.loading !== model.loading) patch.loading = model.loading
+    page._publishedStorageModel = model
+    if (Object.keys(patch).length) page.setData(patch)
   })
 }
 

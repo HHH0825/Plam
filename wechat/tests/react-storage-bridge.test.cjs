@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { initialModel, parseModel } = require('../react-pilot/dist/contracts/storage-locations')
 const output = '../../test-results/local-builds/local-react-pilot/pages/storage-locations/'
 const { dispatchIntent } = require(output + 'dispatch-intent.js')
-const { projectModel } = require(output + 'project-view-model.js')
+const { projectModel, modelPatch } = require(output + 'project-view-model.js')
 
 const item = {
   id: 9, name: '合成物品', category: '日用品', status: 'active', statusText: '使用中',
@@ -18,6 +18,7 @@ function pageWith(patch = {}) {
   const calls = []
   const page = {
     _viewEpoch: 3, active: () => true, current: () => true, data,
+    state: () => data,
   }
   for (const method of [
     'load', 'review', 'search', 'searchItems', 'targetSearch', 'enter', 'groups', 'newLocation',
@@ -27,6 +28,18 @@ function pageWith(patch = {}) {
   ]) page[method] = (...args) => calls.push([method, ...args])
   return { page, calls }
 }
+test('thumbnail and selection changes only send changed fields, search replaces the changed list', () => {
+  const { page } = pageWith()
+  const first = projectModel(page.data, 3)
+  assert.deepEqual(modelPatch(first, projectModel(page.data, 3)), {})
+  const next = { ...first, chosenCount: 1, shownItems: [{ ...first.shownItems[0], checked: false, imageSrc: '/new.png' }] }
+  assert.deepEqual(modelPatch(first, next), {
+    'storageReactProps.model.chosenCount': 1,
+    'storageReactProps.model.shownItems[0].checked': false,
+    'storageReactProps.model.shownItems[0].imageSrc': '/new.png',
+  })
+  assert.deepEqual(modelPatch(next, { ...next, shownItems: [] }), { 'storageReactProps.model.shownItems': [] })
+})
 const event = (type, fields = {}) => ({ version: 1, viewEpoch: 3, type, ...fields })
 const row = id => ({ currentTarget: { dataset: { id } } })
 const value = value => ({ detail: { value } })

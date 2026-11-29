@@ -21,4 +21,28 @@ function projectModel(data, viewEpoch) {
   }
 }
 
-module.exports = { projectModel, imageSource }
+function modelPatch(previous, next) {
+  const root = 'storageReactProps.model'
+  if (!previous) return { [root]: next }
+  const patch = {}
+  for (const [key, value] of Object.entries(next)) {
+    const path = root + '.' + key
+    const before = previous[key]
+    if (!Array.isArray(value)) {
+      if (value !== before) patch[path] = value
+      continue
+    }
+    if (before.length !== value.length || value.some((row, index) => row.id !== before[index].id)) {
+      patch[path] = value
+      continue
+    }
+    for (let index = 0; index < value.length; index++) {
+      for (const [field, entry] of Object.entries(value[index])) {
+        if (entry !== before[index][field]) patch[path + '[' + index + '].' + field] = entry
+      }
+    }
+  }
+  return patch
+}
+
+module.exports = { projectModel, imageSource, modelPatch }

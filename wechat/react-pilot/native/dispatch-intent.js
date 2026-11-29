@@ -9,7 +9,7 @@ async function dispatchIntent(page, payload) {
   const intent = parseIntent(payload)
   if (!intent || !page.active() || intent.viewEpoch !== page._viewEpoch) return false
 
-  const d = page.data
+  const d = page.state()
   if (intent.type === 'photo-failed') {
     if (!page.current() || !d.ready || d.loading || d.mode !== 'items') return false
     const item = d.shownItems.find(row => row.id === intent.id)
